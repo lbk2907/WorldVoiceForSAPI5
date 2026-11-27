@@ -42,9 +42,10 @@ BEGIN
     // ---- General ----
     LTEXT           "&Main language:", IDC_MAINLANG_L, 10, 30, 150, 8
     COMBOBOX        IDC_MAINLANG, 162, 28, 148, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    // WorldVoice's wording. Each list holds only the languages of that script that have an installed voice, and
-    // is unavailable when there are none.
-    GROUPBOX        "Language detection", IDC_DETECTGROUP, 6, 46, 308, 118
+    // WorldVoice's wording. Each list holds only the languages of that script that have a voice chosen, and is
+    // unavailable when there are none. Bengali, Ethiopic, Hebrew, Tibetan and Tifinagh are this voice's own (the
+    // other scripts several languages share, as Windows has them).
+    GROUPBOX        "Language detection", IDC_DETECTGROUP, 6, 46, 308, 212
     LTEXT           "Language assumed for La&tin characters:", IDC_LATIN_L, 12, 60, 148, 8
     COMBOBOX        IDC_LATIN, 162, 58, 144, 200, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Language assumed for C&JK characters:", IDC_HAN_L, 12, 78, 148, 8
@@ -55,10 +56,20 @@ BEGIN
     COMBOBOX        IDC_CYRILLIC, 162, 112, 144, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     LTEXT           "Language assumed for Devana&gari characters:", IDC_DEVANAGARI_L, 12, 132, 148, 8
     COMBOBOX        IDC_DEVANAGARI, 162, 130, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Language assumed for &Bengali characters:", IDC_BENGALI_L, 12, 150, 148, 8
+    COMBOBOX        IDC_BENGALI, 162, 148, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Language assumed for &Ethiopic characters:", IDC_ETHIOPIC_L, 12, 168, 148, 8
+    COMBOBOX        IDC_ETHIOPIC, 162, 166, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Language assumed for &Hebrew characters:", IDC_HEBREW_L, 12, 186, 148, 8
+    COMBOBOX        IDC_HEBREW, 162, 184, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Language assumed for T&ibetan characters:", IDC_TIBETAN_L, 12, 204, 148, 8
+    COMBOBOX        IDC_TIBETAN, 162, 202, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Language assumed for Ti&finagh characters:", IDC_TIFINAGH_L, 12, 222, 148, 8
+    COMBOBOX        IDC_TIFINAGH, 162, 220, 144, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     // WorldVoice's number language: the main language (the default), the language of the text around a number, or
     // a language of its own (those with a voice).
-    LTEXT           "&Number language:", IDC_NUMLANG_L, 12, 150, 148, 8
-    COMBOBOX        IDC_NUMLANG, 162, 148, 144, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "&Number language:", IDC_NUMLANG_L, 12, 240, 148, 8
+    COMBOBOX        IDC_NUMLANG, 162, 238, 144, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
     // ---- Voices ----
     LTEXT           "&Languages and their voices:", IDC_LIST_L, 10, 28, 300, 8

@@ -32,9 +32,10 @@ build it; `setup\README.txt` is the user's guide the setup installs.  These are 
   change the generator and run it again.  It takes digits, spaces and word characters from the Python that runs it
   (`str.isdecimal()`, `str.isspace()`, `\w`), so run it with the Python the add-on's NVDA runs on (NVDA 2026.3:
   Python 3.13, Unicode 15.1), and say which in the commit.
-* **Every departure is written down.**  What this voice adds or does its own way (the Cyrillic and Devanagari
-  settings, Chinese as the CJK characters' default language where the add-on has Japanese, the main language as the
-  default number language where the add-on has the surrounding text's, the two wait factors in plain
+* **Every departure is written down.**  What this voice adds or does its own way (each script's languages taken from
+  Windows as well as from the add-on's table, for the voices chosen, and the Bengali, Ethiopic, Hebrew, Tibetan and
+  Tifinagh settings, Chinese as the CJK characters' default language where the add-on has Japanese, the main
+  language as the default number language where the add-on has the surrounding text's, the two wait factors in plain
   milliseconds, starting at 0, with no global one, the one sound format at
   the chosen voices' highest rate, a main language with no voice following Windows' default voice, a main
   language starting from the one Windows is displayed in, what is uninstalled being forgotten, the trimmed silences, each language's rate, pitch and volume, thousands commas kept unless a group size cuts the number, one voice chosen for two languages counting as two, the full stops next

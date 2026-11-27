@@ -42,6 +42,11 @@ static void Save() {
     SetString(L"ArabicLanguage", g_settings.arabicLanguage);
     SetString(L"CyrillicLanguage", g_settings.cyrillicLanguage);
     SetString(L"DevanagariLanguage", g_settings.devanagariLanguage);
+    SetString(L"BengaliLanguage", g_settings.bengaliLanguage);
+    SetString(L"EthiopicLanguage", g_settings.ethiopicLanguage);
+    SetString(L"HebrewLanguage", g_settings.hebrewLanguage);
+    SetString(L"TibetanLanguage", g_settings.tibetanLanguage);
+    SetString(L"TifinaghLanguage", g_settings.tifinaghLanguage);
     auto setDword = [](const wchar_t* name, DWORD v) { RegSetKeyValueW(HKEY_CURRENT_USER, wv::kSettingsKey, name, REG_DWORD, &v, sizeof(v)); };
     SetString(L"NumberLanguage", g_settings.numberLanguage);
     SetString(L"NumberMode", g_settings.numberMode);
@@ -202,8 +207,9 @@ static LRESULT CALLBACK SliderKeys(HWND h, UINT msg, WPARAM wp, LPARAM lp, UINT_
 
 static std::vector<std::wstring> g_mainChoices;
 
-// The scripts with a language setting, as WorldVoice offers them (Latin, CJK, Arabic) plus Cyrillic and
-// Devanagari: each list holds that script's languages that have an installed voice, by name.
+// The scripts with a language setting, as WorldVoice offers them (Latin, CJK, Arabic, Cyrillic, Devanagari), then
+// the other scripts several languages share, as Windows has them (user request, 2026-11-28): each list holds that
+// script's languages that have a voice chosen (VoiceMap::ScriptLanguages), by name.
 struct ScriptChoice { int id, labelId; const char* script; std::wstring wv::Settings::*setting; std::vector<std::wstring> languages; };
 static ScriptChoice g_scripts[] = {
     { IDC_LATIN, IDC_LATIN_L, "Latin", &wv::Settings::latinLanguage, {} },
@@ -211,6 +217,11 @@ static ScriptChoice g_scripts[] = {
     { IDC_ARABIC, IDC_ARABIC_L, "Arabic", &wv::Settings::arabicLanguage, {} },
     { IDC_CYRILLIC, IDC_CYRILLIC_L, "Cyrillic", &wv::Settings::cyrillicLanguage, {} },
     { IDC_DEVANAGARI, IDC_DEVANAGARI_L, "Devanagari", &wv::Settings::devanagariLanguage, {} },
+    { IDC_BENGALI, IDC_BENGALI_L, "Bengali", &wv::Settings::bengaliLanguage, {} },
+    { IDC_ETHIOPIC, IDC_ETHIOPIC_L, "Ethiopic", &wv::Settings::ethiopicLanguage, {} },
+    { IDC_HEBREW, IDC_HEBREW_L, "Hebrew", &wv::Settings::hebrewLanguage, {} },
+    { IDC_TIBETAN, IDC_TIBETAN_L, "Tibetan", &wv::Settings::tibetanLanguage, {} },
+    { IDC_TIFINAGH, IDC_TIFINAGH_L, "Tifinagh", &wv::Settings::tifinaghLanguage, {} },
 };
 
 // The number language: the main language first, as the default (user request, where the add-on has the text's language
@@ -329,7 +340,7 @@ static void Fill(HWND d) {
     FillVoices(d);
     for (ScriptChoice& sc : g_scripts) {
         sc.languages.clear();
-        for (const std::wstring& l : wv::ScriptLanguageList(sc.script)) if (map.Has(l)) sc.languages.push_back(l);
+        for (const std::wstring& l : map.ScriptLanguages(sc.script)) if (map.Has(l)) sc.languages.push_back(l);
         std::sort(sc.languages.begin(), sc.languages.end(), [](const std::wstring& a, const std::wstring& b) { return wv::LanguageName(a) < wv::LanguageName(b); });
         FillLanguages(d, sc.id, sc.languages, g_settings.*sc.setting);
         EnableWindow(GetDlgItem(d, sc.id), !sc.languages.empty());
@@ -548,6 +559,7 @@ static INT_PTR CALLBACK MainDlg(HWND d, UINT msg, WPARAM wp, LPARAM lp) {
             }
             break;
         case IDC_LATIN: case IDC_HAN: case IDC_ARABIC: case IDC_CYRILLIC: case IDC_DEVANAGARI:
+        case IDC_BENGALI: case IDC_ETHIOPIC: case IDC_HEBREW: case IDC_TIBETAN: case IDC_TIFINAGH:
             if (HIWORD(wp) == CBN_SELCHANGE)
                 for (ScriptChoice& sc : g_scripts)
                     if (sc.id == LOWORD(wp)) {

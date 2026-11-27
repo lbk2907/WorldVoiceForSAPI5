@@ -8,6 +8,8 @@
 //   LatinLanguage      the language assumed for Latin characters when the text around them is not a Latin language
 //   HanLanguage        the same for CJK characters (Han): "zh", "ja" or "ko"
 //   ArabicLanguage, CyrillicLanguage, DevanagariLanguage   the same for those scripts
+//   BengaliLanguage, EthiopicLanguage, HebrewLanguage, TibetanLanguage, TifinaghLanguage   the same, for scripts the
+//                      add-on has no setting for
 //   NumberLanguage     "main" (the default: the main language), "default" (numbers follow the text around them, the
 //                      add-on's name for its own default), or a language: WorldVoice's number language
 //   Voices\<language>  the voice for that language (a SAPI 5 voice token id); missing = none: WorldVoice does
@@ -173,6 +175,36 @@ inline std::vector<std::wstring> ScriptLanguageList(const char* script) {
     return out;
 }
 
+// The scripts Windows says a locale is written in (LOCALE_SSCRIPTS, ISO 15924 codes: "ms-MY" -> "Latn;"), by the
+// script table's names. Every code Windows gives for one of its languages is here (checked 2026-11-28, 912 locales),
+// but Hans, Hant, Jpan and Kore, which Windows gives together with the scripts they are made of (Hani, Hira, Kana,
+// Hang); a code not here is left out.
+struct IsoScript { const wchar_t* code; const char* script; };
+static const IsoScript kIsoScripts[] = {
+    { L"Adlm", "Adlam" }, { L"Arab", "Arabic" }, { L"Armn", "Armenian" }, { L"Beng", "Bengali" }, { L"Bopo", "Bopomofo" },
+    { L"Cakm", "Chakma" }, { L"Cans", "Canadian_Aboriginal" }, { L"Cher", "Cherokee" }, { L"Cyrl", "Cyrillic" },
+    { L"Deva", "Devanagari" }, { L"Ethi", "Ethiopic" }, { L"Geor", "Georgian" }, { L"Grek", "Greek" },
+    { L"Gujr", "Gujarati" }, { L"Guru", "Gurmukhi" }, { L"Hang", "Hangul" }, { L"Hani", "Han" }, { L"Hebr", "Hebrew" },
+    { L"Hira", "Hiragana" }, { L"Java", "Javanese" }, { L"Kana", "Katakana" }, { L"Khmr", "Khmer" },
+    { L"Knda", "Kannada" }, { L"Laoo", "Lao" }, { L"Latn", "Latin" }, { L"Mlym", "Malayalam" }, { L"Mong", "Mongolian" },
+    { L"Mymr", "Myanmar" }, { L"Nkoo", "Nko" }, { L"Olck", "Ol_Chiki" }, { L"Orya", "Oriya" }, { L"Sinh", "Sinhala" },
+    { L"Syrc", "Syriac" }, { L"Taml", "Tamil" }, { L"Telu", "Telugu" }, { L"Tfng", "Tifinagh" }, { L"Thaa", "Thaana" },
+    { L"Thai", "Thai" }, { L"Tibt", "Tibetan" }, { L"Vaii", "Vai" }, { L"Yiii", "Yi" },
+};
+inline std::vector<const char*> ScriptsOfLocale(const std::wstring& locale) {
+    std::vector<const char*> out;
+    wchar_t codes[256] = {};
+    if (GetLocaleInfoEx(locale.c_str(), LOCALE_SSCRIPTS, codes, ARRAYSIZE(codes)) <= 0) return out;
+    for (const wchar_t* p = codes; *p;) {
+        const wchar_t* semi = wcschr(p, L';');
+        std::wstring code(p, semi ? (size_t)(semi - p) : wcslen(p));
+        for (const IsoScript& s : kIsoScripts) if (code == s.code) { out.push_back(s.script); break; }
+        if (!semi) break;
+        p = semi + 1;
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
@@ -214,6 +246,11 @@ static const wchar_t* const kNumbersMain = L"main";
 struct Settings {
     std::wstring mainLanguage, latinLanguage = L"en", hanLanguage = L"zh", arabicLanguage = L"ar";   // main: none saved is empty (StartingLanguage)
     std::wstring cyrillicLanguage = L"ru", devanagariLanguage = L"hi";
+    // Scripts several languages share that the add-on has no setting for (user request, 2026-11-28); each defaults to
+    // the script's language in the add-on's table, and, where it has none, Ethiopic to Amharic and Tifinagh to
+    // Standard Moroccan Tamazight. A default only counts while that language has a voice.
+    std::wstring bengaliLanguage = L"bn", ethiopicLanguage = L"am", hebrewLanguage = L"he", tibetanLanguage = L"bo";
+    std::wstring tifinaghLanguage = L"zgh";
     std::wstring numberLanguage = kNumbersMain;      // number_language: kNumbersMain, kNumbersFollow or a language
     std::map<std::wstring, std::wstring> voices;     // language -> token id, or kNoVoice
     std::map<std::wstring, Adjustment> adjustments;  // language -> its adjustments
@@ -244,6 +281,11 @@ struct Settings {
         str(L"ArabicLanguage", arabicLanguage);
         str(L"CyrillicLanguage", cyrillicLanguage);
         str(L"DevanagariLanguage", devanagariLanguage);
+        str(L"BengaliLanguage", bengaliLanguage);
+        str(L"EthiopicLanguage", ethiopicLanguage);
+        str(L"HebrewLanguage", hebrewLanguage);
+        str(L"TibetanLanguage", tibetanLanguage);
+        str(L"TifinaghLanguage", tifinaghLanguage);
         DWORD d = 0;
         std::wstring numbers;
         if (ReadString(HKEY_CURRENT_USER, kSettingsKey, L"NumberLanguage", numbers) && !numbers.empty())
@@ -287,14 +329,19 @@ struct Settings {
         }
     }
 
-    // The language chosen for a script with a setting (WorldVoice's SCRIPT_CONFIG_KEYS, plus Cyrillic and
-    // Devanagari), or empty.
+    // The language chosen for a script with a setting (WorldVoice's SCRIPT_CONFIG_KEYS, plus Bengali, Ethiopic,
+    // Hebrew, Tibetan and Tifinagh), or empty.
     std::wstring ConfiguredFor(const char* script) const {
         if (!strcmp(script, "Latin")) return latinLanguage;
         if (!strcmp(script, "Han")) return hanLanguage;
         if (!strcmp(script, "Arabic")) return arabicLanguage;
         if (!strcmp(script, "Cyrillic")) return cyrillicLanguage;
         if (!strcmp(script, "Devanagari")) return devanagariLanguage;
+        if (!strcmp(script, "Bengali")) return bengaliLanguage;
+        if (!strcmp(script, "Ethiopic")) return ethiopicLanguage;
+        if (!strcmp(script, "Hebrew")) return hebrewLanguage;
+        if (!strcmp(script, "Tibetan")) return tibetanLanguage;
+        if (!strcmp(script, "Tifinagh")) return tifinaghLanguage;
         return std::wstring();
     }
 };
@@ -407,6 +454,50 @@ inline std::wstring StartingLanguage(const std::vector<VoiceInfo>& voices) {
 class VoiceMap {
 public:
     void Build(const Settings& s, const std::vector<VoiceInfo>& voices) {
+        Choose(s, voices);
+        FindScripts(voices);
+    }
+    const std::set<std::wstring>& Languages() const { return m_languages; }      // WorldVoice's availableLanguages
+    bool Has(const std::wstring& lang) const { return m_languages.count(PrimaryLanguage(lang)) != 0; }
+    std::wstring VoiceFor(const std::wstring& lang) const {
+        auto it = m_voices.find(PrimaryLanguage(lang));
+        return it == m_voices.end() ? std::wstring() : it->second;
+    }
+    const std::wstring& MainLanguage() const { return m_main; }
+
+    // The languages a script can be: the add-on's (SCRIPT_LANGUAGES), in its order, then the languages with a voice
+    // that Windows says are written in that script and the add-on leaves out, by code (user request, 2026-11-28: the
+    // add-on's Latin languages leave out Malay, among others, whose text then never reached its voice).
+    std::vector<std::wstring> ScriptLanguages(const char* script) const {
+        std::vector<std::wstring> out = ScriptLanguageList(script);
+        auto it = m_scripts.find(script);
+        if (it != m_scripts.end()) out.insert(out.end(), it->second.begin(), it->second.end());
+        return out;
+    }
+
+private:
+    // The scripts of each language with a voice, as Windows has them for the locales that voice speaks it in: a
+    // voice of "sr-Latn-RS" makes Serbian a Latin language, one of "hi-IN" leaves Hindi Devanagari only.
+    void FindScripts(const std::vector<VoiceInfo>& voices) {
+        m_scripts.clear();
+        for (const auto& kv : m_voices) {
+            const VoiceInfo* v = nullptr;
+            for (const VoiceInfo& x : voices) if (_wcsicmp(x.id.c_str(), kv.second.c_str()) == 0) { v = &x; break; }
+            if (!v) continue;
+            for (const std::wstring& locale : v->locales) {
+                if (PrimaryLanguage(locale) != kv.first) continue;
+                for (const char* script : ScriptsOfLocale(locale)) {
+                    std::vector<std::wstring> known = ScriptLanguageList(script);
+                    std::vector<std::wstring>& added = m_scripts[script];
+                    if (std::find(known.begin(), known.end(), kv.first) == known.end() &&
+                        std::find(added.begin(), added.end(), kv.first) == added.end())
+                        added.push_back(kv.first);
+                }
+            }
+        }
+    }
+
+    void Choose(const Settings& s, const std::vector<VoiceInfo>& voices) {
         m_voices.clear();
         m_languages.clear();
         m_main.clear();
@@ -425,21 +516,14 @@ public:
         m_main = speaksIt ? wanted : v->languages[0];
         if (!m_chosen.count(m_main)) { m_languages.insert(m_main); m_voices[m_main] = v->id; }
     }
-    const std::set<std::wstring>& Languages() const { return m_languages; }      // WorldVoice's availableLanguages
-    bool Has(const std::wstring& lang) const { return m_languages.count(PrimaryLanguage(lang)) != 0; }
-    std::wstring VoiceFor(const std::wstring& lang) const {
-        auto it = m_voices.find(PrimaryLanguage(lang));
-        return it == m_voices.end() ? std::wstring() : it->second;
-    }
-    const std::wstring& MainLanguage() const { return m_main; }
 
-private:
     static bool Find(const std::vector<VoiceInfo>& voices, const std::wstring& id) {
         for (const VoiceInfo& v : voices) if (_wcsicmp(v.id.c_str(), id.c_str()) == 0) return true;
         return false;
     }
     std::set<std::wstring> m_languages, m_chosen;
     std::map<std::wstring, std::wstring> m_voices;
+    std::map<std::string, std::vector<std::wstring>> m_scripts;     // script -> its languages the add-on leaves out
     std::wstring m_main;
 };
 
@@ -458,9 +542,10 @@ public:
     }
 
     // find_language_for_script: the current language, the base language, the configured one, then the first with a
-    // voice; the current language if none has a voice.
+    // voice; the current language if none has a voice. The candidates are the add-on's and those Windows adds
+    // (VoiceMap::ScriptLanguages).
     std::wstring LanguageForScript(const char* script, const std::wstring& current, const std::wstring& base) const {
-        std::vector<std::wstring> candidates = ScriptLanguageList(script);
+        std::vector<std::wstring> candidates = m_map.ScriptLanguages(script);
         if (candidates.empty() || Covers(current, candidates)) return current;
         if (!base.empty() && Covers(base, candidates)) return base;
         std::wstring configured = m_settings.ConfiguredFor(script);

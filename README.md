@@ -94,14 +94,24 @@ sentence, also in programs already speaking with it.
 Each character's script (its writing system) decides its language:
 
 - **A script that belongs to one language** goes to it: Hiragana and Katakana to Japanese, Hangul to Korean, Thai to
-  Thai, Greek to Greek, Hebrew to Hebrew, and so on for Armenian, Bengali, Bopomofo (Chinese), Georgian, Gujarati,
-  Gurmukhi (Punjabi), Kannada, Khmer, Lao, Malayalam, Mongolian, Myanmar, Oriya, Sinhala, Tamil, Telugu and Tibetan.
-- **A script that several languages share** (Latin, Cyrillic, Arabic, Devanagari, and the Chinese characters that
-  Chinese, Japanese and Korean all use): while the text around it is already in one of that script's languages that
-  has a voice, it stays in that language (kanji in Japanese text are read in Japanese). Otherwise it goes to the main
-  language (or the program's marked one) when that is one of the script's languages with a voice; else to the
-  language chosen for that script on the General tab, when that language has a voice; else to the first of the
-  script's languages that has one.
+  Thai, Greek to Greek, and so on for Armenian, Bopomofo (Chinese), Georgian, Gujarati, Gurmukhi (Punjabi), Kannada,
+  Khmer, Lao, Malayalam, Mongolian, Myanmar, Oriya, Sinhala, Tamil and Telugu.
+- **A script that several languages share** (Latin, Cyrillic, Arabic, Devanagari, the Chinese characters that
+  Chinese, Japanese and Korean all use, and Bengali, Ethiopic, Hebrew, Tibetan and Tifinagh): while the text around
+  it is already in one of that script's languages that has a voice, it stays in that language (kanji in Japanese text
+  are read in Japanese). Otherwise it goes to the main language (or the program's marked one) when that is one of the
+  script's languages with a voice; else to the language chosen for that script on the General tab, when that
+  language has a voice; else to the first of the script's languages that has one.
+- **A script's languages** are the add-on's, in its order (47 for Latin, 11 for Cyrillic, 4 each for Arabic and
+  Devanagari, Chinese, Japanese and Korean for the Chinese characters, one for most other scripts), and after them
+  every language with a voice chosen that Windows says is written in that script and the add-on leaves out (user
+  request). The add-on's lists leave out many languages, Malay, Filipino, Irish and Maltese among the Latin ones,
+  whose text then never went to their voice, not even with one of them as the main language; Windows knows the script
+  of every language it has. It goes by the voice's own language and region: a voice of Serbian in Latin letters
+  (sr-Latn-RS) makes Serbian a Latin language too, while a Hindi voice of India leaves Hindi a Devanagari language
+  only. So Assamese goes with Bengali, Yiddish with Hebrew and Dzongkha with Tibetan, and Ethiopic (Amharic, Tigrinya
+  and others) and Tifinagh (Tamazight), which the add-on has no languages for and leaves with the text around them,
+  go to their voices too.
 - **A language with no voice chosen** is never switched to: its text stays with the language around it.
 
 Also:
@@ -233,12 +243,15 @@ It has four tabs. Ctrl+Tab and Ctrl+Shift+Tab move between them.
   voice speaks goes back to "Follow main language", a chosen voice that has gone goes back to None, also with other
   voices of its language left, and a language with no voice left loses its rate, pitch and volume. If you install a
   voice again after that, you choose it again.
-- **Language detection**: the language assumed for Latin, CJK, Arabic, Cyrillic and Devanagari characters, for that
-  script's text when the text around it is not already in one of the script's languages (see
-  [How WorldVoice splits a text](#how-worldvoice-splits-a-text)). Each list holds the script's languages that have a
-  voice chosen, and is unavailable when there are none. The WorldVoice add-on offers Latin, CJK and Arabic; Cyrillic
-  and Devanagari are added here, for the same reason. CJK characters are Chinese unless you choose otherwise, where
-  the add-on assumes Japanese (user request).
+- **Language detection**: the language assumed for Latin, CJK, Arabic, Cyrillic, Devanagari, Bengali, Ethiopic,
+  Hebrew, Tibetan and Tifinagh characters, for that script's text when the text around it is not already in one of
+  the script's languages (see [How WorldVoice splits a text](#how-worldvoice-splits-a-text), which also says where a
+  script's languages come from). Each list holds the script's languages that have a voice chosen, and is unavailable
+  when there are none. The WorldVoice add-on offers the first five; Bengali, Ethiopic, Hebrew, Tibetan and Tifinagh
+  are added here (user request): they are the other scripts that Windows has more than one language for. Until you
+  choose, Bengali characters are Bangla, Ethiopic ones Amharic, Hebrew ones Hebrew, Tibetan ones Tibetan and Tifinagh
+  ones Standard Moroccan Tamazight, each while that language has a voice chosen. CJK characters are Chinese unless you
+  choose otherwise, where the add-on assumes Japanese (user request).
 - **Number language**: the language numbers are read in: "Follow main language" (the default, user request), "Follow
   surrounding text language", or a language, from the same list as the Voices tab (user request). Numbers in a language
   with no voice chosen are read by the main language's voice, in the main language (see
@@ -344,8 +357,9 @@ language's voice.
 
 In `HKEY_CURRENT_USER\SOFTWARE\WorldVoice`:
 
-- `MainLanguage`, `LatinLanguage`, `HanLanguage`, `ArabicLanguage`, `CyrillicLanguage`, `DevanagariLanguage`:
-  language codes such as `en`, `zh`, `ja` (defaults: `en`, `en`, `zh`, `ar`, `ru`, `hi`).
+- `MainLanguage`, `LatinLanguage`, `HanLanguage`, `ArabicLanguage`, `CyrillicLanguage`, `DevanagariLanguage`,
+  `BengaliLanguage`, `EthiopicLanguage`, `HebrewLanguage`, `TibetanLanguage`, `TifinaghLanguage`: language codes such
+  as `en`, `zh`, `ja` (defaults: `en`, `en`, `zh`, `ar`, `ru`, `hi`, `bn`, `am`, `he`, `bo`, `zgh`).
 - `NumberLanguage`: `main` (follow the main language, the default), `default` (follow the surrounding text; the name
   is the add-on's, whose default it is), or a language code such as `en`.
 - `Voices\<language>`: the voice chosen for the language, as its SAPI 5 token, such as
@@ -439,7 +453,9 @@ setting (from its `languageDetection\scriptLanguages.py`), and what the add-on a
 (`str.isdecimal()`, `\d`), spaces (`str.isspace()`), word characters (`\w`) and the Latin-1 punctuation and symbols
 a number may hold. Run it with the Python NVDA runs the add-on on, so these answers are the add-on's.
 The table is made from the add-on rather than taken from Windows, whose Unicode data is older, so that WorldVoice
-splits a text exactly as the add-on does.
+splits a text exactly as the add-on does. Only the languages each script can be are added to as the voice runs: the
+languages of the voices chosen that Windows says are written in a script, after the add-on's (see
+[How WorldVoice splits a text](#how-worldvoice-splits-a-text)).
 
 ## What is in this repository
 

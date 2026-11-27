@@ -21,6 +21,16 @@
 #define IDC_LATIN_L     1152
 #define IDC_ARABIC_L    1153
 #define IDC_DETECTGROUP 1157
+#define IDC_BENGALI     1109
+#define IDC_ETHIOPIC    1110
+#define IDC_HEBREW      1111
+#define IDC_TIBETAN     1112
+#define IDC_TIFINAGH    1113
+#define IDC_BENGALI_L   1159
+#define IDC_ETHIOPIC_L  1160
+#define IDC_HEBREW_L    1161
+#define IDC_TIBETAN_L   1162
+#define IDC_TIFINAGH_L  1163
 
 // Voices tab (1200-1299)
 #define IDC_LIST        1200
