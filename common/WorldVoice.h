@@ -262,6 +262,7 @@ struct Settings {
     int punctuationWaitFactor = 0;                   // punctuation_wait_factor, in ms
     bool removePunctuation = false;                  // remove_punctuation_characters
     std::wstring punctuationCharacters;              // punctuation_pause_characters, as typed (none by default)
+    std::set<std::string> savedScripts;              // the scripts whose language is saved (VoiceMap::PickFor)
 
     // A wait factor is its pause, in ms (the add-on multiplies it by a global wait factor; not here, user request).
     int NumberWaitMs() const { return numberWaitFactor; }
@@ -276,16 +277,20 @@ struct Settings {
         *this = Settings();
         auto str = [](const wchar_t* name, std::wstring& out) { std::wstring v = ReadString(HKEY_CURRENT_USER, kSettingsKey, name); if (!v.empty()) out = PrimaryLanguage(v); };
         str(L"MainLanguage", mainLanguage);
-        str(L"LatinLanguage", latinLanguage);
-        str(L"HanLanguage", hanLanguage);
-        str(L"ArabicLanguage", arabicLanguage);
-        str(L"CyrillicLanguage", cyrillicLanguage);
-        str(L"DevanagariLanguage", devanagariLanguage);
-        str(L"BengaliLanguage", bengaliLanguage);
-        str(L"EthiopicLanguage", ethiopicLanguage);
-        str(L"HebrewLanguage", hebrewLanguage);
-        str(L"TibetanLanguage", tibetanLanguage);
-        str(L"TifinaghLanguage", tifinaghLanguage);
+        auto script = [&](const char* name, const wchar_t* value, std::wstring& out) {
+            std::wstring v = ReadString(HKEY_CURRENT_USER, kSettingsKey, value);
+            if (!v.empty()) { out = PrimaryLanguage(v); savedScripts.insert(name); }
+        };
+        script("Latin", L"LatinLanguage", latinLanguage);
+        script("Han", L"HanLanguage", hanLanguage);
+        script("Arabic", L"ArabicLanguage", arabicLanguage);
+        script("Cyrillic", L"CyrillicLanguage", cyrillicLanguage);
+        script("Devanagari", L"DevanagariLanguage", devanagariLanguage);
+        script("Bengali", L"BengaliLanguage", bengaliLanguage);
+        script("Ethiopic", L"EthiopicLanguage", ethiopicLanguage);
+        script("Hebrew", L"HebrewLanguage", hebrewLanguage);
+        script("Tibetan", L"TibetanLanguage", tibetanLanguage);
+        script("Tifinagh", L"TifinaghLanguage", tifinaghLanguage);
         DWORD d = 0;
         std::wstring numbers;
         if (ReadString(HKEY_CURRENT_USER, kSettingsKey, L"NumberLanguage", numbers) && !numbers.empty())
@@ -465,6 +470,27 @@ public:
     }
     const std::wstring& MainLanguage() const { return m_main; }
 
+    // The language of a script with a setting, as its box keeps it (user request, 2026-12-15): the one saved, while it
+    // has a voice; none saved, the script's default (English for Latin ...) while it has one; else the first of the
+    // script's languages with a voice, by name. The configuration program saves it, so it then stays, whatever voices
+    // come later or whichever is the main language, until another is chosen or it loses its voice. Empty for a script
+    // with no setting, or none of whose languages has a voice.
+    std::wstring PickFor(const Settings& s, const char* script) const {
+        std::wstring fallback = Settings().ConfiguredFor(script);
+        if (fallback.empty()) return std::wstring();
+        std::vector<std::wstring> withVoice;
+        for (const std::wstring& l : ScriptLanguages(script))
+            if (Has(l) && std::find(withVoice.begin(), withVoice.end(), l) == withVoice.end()) withVoice.push_back(l);
+        if (withVoice.empty()) return std::wstring();
+        auto has = [&](const std::wstring& l) { return std::find(withVoice.begin(), withVoice.end(), PrimaryLanguage(l)) != withVoice.end(); };
+        bool saved = s.savedScripts.count(script) != 0;
+        std::wstring chosen = s.ConfiguredFor(script);
+        if (saved && has(chosen)) return PrimaryLanguage(chosen);
+        if (!saved && has(fallback)) return fallback;
+        std::sort(withVoice.begin(), withVoice.end(), [](const std::wstring& a, const std::wstring& b) { return LanguageName(a) < LanguageName(b); });
+        return withVoice.front();
+    }
+
     // The languages a script can be: the add-on's (SCRIPT_LANGUAGES), in its order, then the languages with a voice
     // that Windows says are written in that script and the add-on leaves out, by code (user request, 2026-11-28: the
     // add-on's Latin languages leave out Malay, among others, whose text then never reached its voice).
@@ -548,11 +574,9 @@ public:
         std::vector<std::wstring> candidates = m_map.ScriptLanguages(script);
         if (candidates.empty() || Covers(current, candidates)) return current;
         if (!base.empty() && Covers(base, candidates)) return base;
-        std::wstring configured = m_settings.ConfiguredFor(script);
-        if (!configured.empty()) {
-            std::wstring p = PrimaryLanguage(configured);
-            if (std::find(candidates.begin(), candidates.end(), p) != candidates.end() && m_map.Has(p)) return configured;
-        }
+        // the configured one: the language its box keeps (VoiceMap::PickFor), which always has a voice
+        std::wstring configured = m_map.PickFor(m_settings, script);
+        if (!configured.empty()) return configured;
         for (const std::wstring& c : candidates) if (m_map.Has(c)) return c;
         return current;
     }

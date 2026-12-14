@@ -342,6 +342,13 @@ static void Fill(HWND d) {
         sc.languages.clear();
         for (const std::wstring& l : map.ScriptLanguages(sc.script)) if (map.Has(l)) sc.languages.push_back(l);
         std::sort(sc.languages.begin(), sc.languages.end(), [](const std::wstring& a, const std::wstring& b) { return wv::LanguageName(a) < wv::LanguageName(b); });
+        // the language the box keeps, saved (VoiceMap::PickFor), as the voice reads it
+        std::wstring pick = map.PickFor(g_settings, sc.script);
+        if (!pick.empty() && (pick != g_settings.*sc.setting || !g_settings.savedScripts.count(sc.script))) {
+            g_settings.*sc.setting = pick;
+            g_settings.savedScripts.insert(sc.script);
+            SetString((std::wstring(sc.script, sc.script + strlen(sc.script)) + L"Language").c_str(), pick);
+        }
         FillLanguages(d, sc.id, sc.languages, g_settings.*sc.setting);
         EnableWindow(GetDlgItem(d, sc.id), !sc.languages.empty());
         EnableWindow(GetDlgItem(d, sc.labelId), !sc.languages.empty());

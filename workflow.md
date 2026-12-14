@@ -34,7 +34,7 @@ build it; `setup\README.txt` is the user's guide the setup installs.  These are 
   Python 3.13, Unicode 15.1), and say which in the commit.
 * **Every departure is written down.**  What this voice adds or does its own way (each script's languages taken from
   Windows as well as from the add-on's table, for the voices chosen, and the Bengali, Ethiopic, Hebrew, Tibetan and
-  Tifinagh settings, Chinese as the CJK characters' default language where the add-on has Japanese, the main
+  Tifinagh settings, each script setting keeping the language it shows, Chinese as the CJK characters' default language where the add-on has Japanese, the main
   language as the default number language where the add-on has the surrounding text's, the two wait factors in plain
   milliseconds, starting at 0, with no global one, the one sound format at
   the chosen voices' highest rate, a main language with no voice following Windows' default voice, a main

@@ -177,7 +177,12 @@ General tab
         are the other scripts that Windows has more than one language for. Until you choose, Bengali characters are
         Bangla, Ethiopic ones Amharic, Hebrew ones Hebrew, Tibetan ones Tibetan and Tifinagh ones Standard Moroccan
         Tamazight, each while that language has a voice chosen. CJK characters are Chinese unless you choose
-        otherwise, where the add-on assumes Japanese (user request).
+        otherwise, where the add-on assumes Japanese (user request). Each list keeps one language, saved (user request):
+        at first the script's usual one (English for Latin, Chinese for CJK) when it has a voice chosen, else the first
+        in the list. It then stays, whatever voices are chosen later and whichever is the main language, until you
+        choose another, or its language loses its voice (set to None, or uninstalled): the first in the list then takes
+        its place. The add-on takes its setting while that language has a voice, else the first of the script's
+        languages that has one, which can change as voices are chosen.
         Number language: the language numbers are read in: "Follow main language" (the default, user request), "Follow
         surrounding text language", or a language, from the same list as the Voices tab (user request). Numbers in a
         language with no voice chosen are read by the main language's voice, in the main language (see above). It
